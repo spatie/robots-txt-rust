@@ -2,6 +2,11 @@
 
 All notable changes to `spatie-robots-txt` will be documented in this file.
 
+## 1.0.2 - 2026-11-30
+
+- Update dependencies and use reqwest's renamed rustls feature.
+- Public type change: `Error::Http` and its `From` conversion now use `reqwest::Error` from reqwest 0.13 instead of 0.12. Callers naming that error type must update their reqwest dependency.
+
 ## 1.0.1 - 2026-11-24
 
 - Explain loading failures and parser behavior in the usage guide.
