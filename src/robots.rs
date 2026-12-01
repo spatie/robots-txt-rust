@@ -30,7 +30,7 @@ impl Robots {
         self
     }
 
-    /// Read robots.txt from a file or URL. Failed reads allow crawling, as in PHP.
+    /// Read robots.txt from a file or URL. Failed reads allow crawling.
     pub fn with_txt_from(self, source: &str) -> Self {
         self.with_txt(RobotsTxt::read_from(source))
     }
@@ -46,7 +46,7 @@ impl Robots {
 
     /// Override the user agent used to select robots.txt rules for this check.
     ///
-    /// Like PHP, this override does not change the page's HTTP User-Agent or select
+    /// This override does not change the page's HTTP User-Agent or select
     /// agent-specific response headers; use `RobotsHeaders` directly for those.
     ///
     /// # Errors
@@ -75,7 +75,7 @@ impl Robots {
 
     /// Whether the page's robots meta tag and global headers permit following links.
     ///
-    /// robots.txt is not consulted, matching PHP's `mayFollowOn`.
+    /// robots.txt is not consulted.
     ///
     /// # Errors
     /// Returns an error if the page cannot be read.

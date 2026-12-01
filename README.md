@@ -9,6 +9,10 @@ Determine if a page may be crawled from robots.txt, robots meta tags and robot h
 
 A Rust port of [spatie/robots-txt](https://github.com/spatie/robots-txt).
 
+- Check paths against robots.txt rules and user-agent groups.
+- Read crawl delays and inspect reasons a path is disallowed.
+- Combine rules with robots meta tags and X-Robots-Tag response headers.
+
 ## Support us
 
 [<img src="https://spatie.be/github-ad-image/robots-txt-rust.jpg" alt="Support Spatie's open source work" width="419px" />](https://spatie.be/github-ad-click/robots-txt-rust)

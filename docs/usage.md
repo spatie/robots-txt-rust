@@ -76,7 +76,12 @@ robots_txt.crawl_delay(); // Some("1.5")
 
 `allows(url)` uses the wildcard agent. `allows_for(url, user_agent)` accepts paths or full URLs, includes query strings (even an empty `?`), and excludes fragments. Paths are case-sensitive. `*` matches any number of characters, and a final `$` anchors a pattern to the end. The longest matching rule wins; an allow wins a tie. Pattern weights count bytes, including `*` and `$`.
 
-By default, agent names are matched exactly after trimming and lowercasing. When no group matches, the wildcard group is used. Allow and disallow group selection are independent; an exact group without any allow entries can still use the wildcard group's allows. Repeated groups replace previous rules rather than merging them.
+Group selection follows these rules:
+
+- Agent names are matched exactly after trimming and lowercasing.
+- When no group matches, the wildcard group is used.
+- Allow and disallow group selection are independent. An exact group without allow entries can still use the wildcard group's allows.
+- Repeated groups replace previous rules rather than merging them.
 
 For partial user-agent matching:
 

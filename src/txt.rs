@@ -18,7 +18,7 @@ struct Group {
 /// Parse robots.txt rules, user-agent groups and crawl delays.
 ///
 /// Exact user-agent matching and wildcard-group fallback are enabled by default.
-/// See the usage guide for PHP-compatible selection and precedence details.
+/// See the usage guide for group selection and rule precedence details.
 #[derive(Debug, Clone)]
 #[must_use]
 pub struct RobotsTxt {
@@ -125,12 +125,12 @@ impl RobotsTxt {
         }
     }
 
-    /// Parse literal content. Unlike PHP's URL heuristic, loading is explicit with `read_from`.
+    /// Parse literal content. Use `read_from` to load a file or URL instead.
     pub fn create(content: impl Into<String>) -> Self {
         Self::new(content)
     }
 
-    /// Read a local file or HTTP(S) URL, allowing everything if reading fails, like PHP.
+    /// Read a local file or HTTP(S) URL, allowing everything if reading fails.
     pub fn read_from(source: &str) -> Self {
         Self::try_read_from(source).unwrap_or_else(|_| Self::new(""))
     }
@@ -184,12 +184,11 @@ impl RobotsTxt {
         let agent = user_agent.trim().to_ascii_lowercase();
         let uri = request_uri(url);
         let allows = self.rules(&agent, true);
-        if allows.contains(&url) {
+        if allows.clone().any(|rule| rule == url) {
             return true;
         }
         let denied = self
             .rules(&agent, false)
-            .iter()
             .filter(|rule| path_matches(uri, rule))
             .map(|rule| rule.len())
             .max()
@@ -198,7 +197,6 @@ impl RobotsTxt {
             return true;
         }
         let allowed = allows
-            .iter()
             .filter(|rule| path_matches(uri, rule))
             .map(|rule| rule.len())
             .max()
@@ -208,7 +206,7 @@ impl RobotsTxt {
 
     /// Return `None` for an allowed path, otherwise literal-prefix reasons, specific group first.
     ///
-    /// Like PHP, this diagnostic does not expand wildcard patterns or normalize the agent.
+    /// This diagnostic does not expand wildcard patterns or normalize the agent.
     /// A wildcard-only denial can therefore return `Some(Vec::new())`.
     pub fn why_disallows(&self, path: &str, user_agent: &str) -> Option<Vec<Disallow>> {
         if self.allows_for(path, user_agent) {
@@ -240,7 +238,7 @@ impl RobotsTxt {
 
     /// A case-insensitive exact user-agent crawl delay, with optional wildcard fallback.
     ///
-    /// Partial rule matching does not affect crawl-delay selection, matching PHP.
+    /// Partial rule matching does not affect crawl-delay selection.
     pub fn crawl_delay_for(&self, user_agent: &str) -> Option<&str> {
         let agent = user_agent.trim().to_ascii_lowercase();
         self.groups
@@ -255,39 +253,33 @@ impl RobotsTxt {
             .and_then(|group| group.delay.as_deref())
     }
 
-    fn rules(&self, agent: &str, allow: bool) -> Vec<&str> {
+    fn rules<'a>(&'a self, agent: &'a str, allow: bool) -> impl Iterator<Item = &'a str> + Clone {
         let groups = || {
             self.groups
                 .iter()
                 .filter(|group| self.include_global || group.agent != "*")
-                .filter(|group| !allow || !group.allows.is_empty())
+                .filter(move |group| !allow || !group.allows.is_empty())
         };
-        if self.match_exactly {
-            return groups()
+        let exact = if self.match_exactly {
+            groups()
                 .find(|group| group.agent == agent)
                 .or_else(|| groups().find(|group| group.agent == "*"))
-                .into_iter()
-                .flat_map(|group| {
-                    let rules = if allow {
-                        &group.allows
-                    } else {
-                        &group.disallows
-                    };
-                    rules.iter().map(String::as_str)
-                })
-                .collect();
-        }
-        groups()
-            .filter(|group| group.agent == "*" || agent.contains(&group.agent))
-            .flat_map(|group| {
-                let rules = if allow {
-                    &group.allows
-                } else {
-                    &group.disallows
-                };
-                rules.iter().map(String::as_str)
-            })
-            .collect()
+        } else {
+            None
+        };
+        let partial = (!self.match_exactly)
+            .then(groups)
+            .into_iter()
+            .flatten()
+            .filter(move |group| group.agent == "*" || agent.contains(&group.agent));
+        exact.into_iter().chain(partial).flat_map(move |group| {
+            let rules = if allow {
+                &group.allows
+            } else {
+                &group.disallows
+            };
+            rules.iter().map(String::as_str)
+        })
     }
 }
 

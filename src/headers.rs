@@ -11,7 +11,7 @@ struct Directives {
 ///
 /// Header names and directive values are case-insensitive. User-agent keys are
 /// case-sensitive, and the last header for an agent replaces earlier headers.
-/// A specific agent's directives replace the global directives as in PHP.
+/// A specific agent's directives replace the global directives.
 #[derive(Debug, Clone, Default)]
 pub struct RobotsHeaders {
     directives: HashMap<String, Directives>,

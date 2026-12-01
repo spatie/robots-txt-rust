@@ -7,7 +7,7 @@ static META: LazyLock<Regex> = LazyLock::new(|| {
         .expect("the literal meta-tag expression is valid")
 });
 
-/// Inspect the first robots meta tag, matching the PHP package's tag syntax.
+/// Inspect the first robots meta tag.
 ///
 /// The tag must start with `<meta name="robots"` (single quotes and case variations
 /// work too). `none` is not expanded; only `noindex` and `nofollow` are tested.
