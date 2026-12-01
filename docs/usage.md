@@ -76,6 +76,18 @@ robots_txt.crawl_delay(); // Some("1.5")
 
 `allows(url)` uses the wildcard agent. `allows_for(url, user_agent)` accepts paths or full URLs, includes query strings (even an empty `?`), and excludes fragments. Paths are case-sensitive. `*` matches any number of characters, and a final `$` anchors a pattern to the end. The longest matching rule wins; an allow wins a tie. Pattern weights count bytes, including `*` and `$`.
 
+URLs without a path use `/`, as required for HTTP requests by
+[RFC 9112](https://www.rfc-editor.org/rfc/rfc9112.html#section-3.2.1).
+For example, `https://example.com?download=1` is checked as `/?download=1`.
+
+```rust
+use spatie_robots_txt::RobotsTxt;
+
+let robots = RobotsTxt::new("User-agent: *\nDisallow: /$");
+assert!(!robots.allows("https://example.com"));
+assert!(robots.allows("https://example.com/articles"));
+```
+
 Group selection follows these rules:
 
 - Agent names are matched exactly after trimming and lowercasing.

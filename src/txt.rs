@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 /// A specific Disallow entry in a robots.txt file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Disallow {
@@ -189,7 +191,7 @@ impl RobotsTxt {
         }
         let denied = self
             .rules(&agent, false)
-            .filter(|rule| path_matches(uri, rule))
+            .filter(|rule| path_matches(&uri, rule))
             .map(|rule| rule.len())
             .max()
             .unwrap_or(0);
@@ -197,7 +199,7 @@ impl RobotsTxt {
             return true;
         }
         let allowed = allows
-            .filter(|rule| path_matches(uri, rule))
+            .filter(|rule| path_matches(&uri, rule))
             .map(|rule| rule.len())
             .max()
             .unwrap_or(0);
@@ -283,7 +285,7 @@ impl RobotsTxt {
     }
 }
 
-fn request_uri(url: &str) -> &str {
+fn request_uri(url: &str) -> Cow<'_, str> {
     let without_fragment = url.split('#').next().unwrap_or_default();
     let path = without_fragment
         .split_once(':')
@@ -295,12 +297,17 @@ fn request_uri(url: &str) -> &str {
         })
         .map_or(without_fragment, |(_, rest)| rest);
     if let Some(rest) = path.strip_prefix("//") {
-        return rest
+        let path = rest
             .find(['/', '?'])
             .map(|index| &rest[index..])
-            .unwrap_or_default();
+            .unwrap_or("/");
+        return if path.starts_with('?') {
+            Cow::Owned(format!("/{path}"))
+        } else {
+            Cow::Borrowed(path)
+        };
     }
-    path
+    Cow::Borrowed(path)
 }
 
 fn path_matches(path: &str, rule: &str) -> bool {
