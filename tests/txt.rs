@@ -3,6 +3,27 @@
 use spatie_robots_txt::RobotsTxt;
 
 #[test]
+fn absolute_urls_without_a_path_match_the_root_and_preserve_the_query() {
+    let robots = RobotsTxt::new("User-agent: *\nDisallow: /$");
+    for url in [
+        "https://example.com",
+        "https://example.com/",
+        "https://example.com#fragment",
+        "//example.com",
+    ] {
+        assert!(!robots.allows(url), "{url}");
+    }
+    assert!(robots.allows("https://example.com/child"));
+    assert!(robots.allows("https://example.com?query=1"));
+
+    let robots = RobotsTxt::new("User-agent: *\nDisallow: /?query=1$");
+    assert!(!robots.allows("https://example.com?query=1#fragment"));
+    assert!(!robots.allows("https://example.com/?query=1"));
+    assert!(robots.allows("https://example.com?query=2"));
+    assert!(robots.allows("https://example.com"));
+}
+
+#[test]
 fn an_exact_agent_can_use_global_allows_without_global_disallows() {
     let robots = RobotsTxt::new(
         "User-agent: *\nDisallow: /global\nAllow: /private/public\n\

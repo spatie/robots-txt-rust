@@ -2,6 +2,11 @@
 
 All notable changes to `spatie-robots-txt` will be documented in this file.
 
+## 1.0.3 - 2026-12-01
+
+- Match URLs with an empty path against `/`, including URLs with a query string, so root rules cannot be bypassed by omitting the slash.
+- Select robots.txt rules without allocating intermediate lists.
+
 ## 1.0.2 - 2026-11-30
 
 - Update dependencies and use reqwest's renamed rustls feature.
