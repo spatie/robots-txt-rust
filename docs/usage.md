@@ -90,10 +90,12 @@ assert!(robots.allows("https://example.com/articles"));
 
 Group selection follows these rules:
 
-- Agent names are matched exactly after trimming and lowercasing.
-- When no group matches, the wildcard group is used.
-- Allow and disallow group selection are independent. An exact group without allow entries can still use the wildcard group's allows.
-- Repeated groups replace previous rules rather than merging them.
+- Agent names are matched by their case-insensitive product token, before the first slash or whitespace. `GPTBot/1.0` and `GPTBot` select the same group; `Bot.One` and `Bot.Two` remain distinct.
+- When no named group matches, the wildcard group supplies both Allow and Disallow rules.
+- A matching named group supplies both rule sets, even if it has no Allow rules or no rules at all. It does not inherit wildcard rules.
+- Repeated groups combine their rules, including repeated wildcard groups.
+
+Lines may end with LF, CRLF or CR, including mixed endings. Tabs around directive values are ignored. A `#` starts a comment anywhere on a line; percent-encoded `%23` remains part of a rule.
 
 For partial user-agent matching:
 
@@ -108,9 +110,9 @@ robots_txt.allows_for("/no-agents", "Mozilla/5.0 (compatible; UserAgent007/1.1)"
 
 Partial matching combines all contained agent names and the wildcard group. Chain `ignore_global_group()` to exclude wildcard rules and delays; `include_global_group()` restores them. `exact_matches_only()` restores exact rule matching. These consuming setters return the configured value.
 
-`crawl_delay_for("bing")` returns an exact agent's delay with wildcard fallback, regardless of partial rule matching. Delays remain strings so fractional values such as `"1.5"` are preserved.
+`crawl_delay_for("bing")` selects the agent's product token with wildcard fallback, regardless of partial rule matching. Delays remain strings so fractional values such as `"1.5"` are preserved.
 
-`why_disallows(path, user_agent)` returns `None` when allowed, or a list of `Disallow { user_agent, base_path }` reasons. Reasons use literal prefix checks, list the exact agent before the global group, and do not normalize the diagnostic agent argument. Wildcard-only denials can return an empty list; use `allows_for` for the decision.
+`why_disallows(path, user_agent)` returns `None` when allowed, or a list of `Disallow { user_agent, base_path }` reasons. Reasons use literal prefix checks and list the normalized product-token group before the global group. Wildcard-only denials can return an empty list; use `allows_for` for the decision.
 
 `new(content)` and `create(content)` parse literal strings. `read_from(source)` loads a file or HTTP(S) URL. An unreadable robots.txt becomes empty and allows crawling. To handle loading errors explicitly:
 

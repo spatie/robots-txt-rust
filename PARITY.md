@@ -3,7 +3,7 @@ title: Internal parser comparison
 weight: 7
 ---
 
-The reference is [spatie/robots-txt at df0f6c8](https://github.com/spatie/robots-txt/tree/df0f6c8cdaa6565d9413db30b4a321a15cbd529e). The PHP package has a README rather than a separate documentation guide. The introduction and usage examples follow that README, with the parser details documented here and in the API reference.
+The reference is [spatie/robots-txt at 91e181b](https://github.com/spatie/robots-txt/tree/91e181b9dafbb8803f00ae4e8bd7bb46f6f1f509), including the 2.6.1 and 2.6.2 parser fixes. The PHP package has a README rather than a separate documentation guide. The introduction and usage examples follow that README, with the parser details documented here and in the API reference.
 
 ## Feature parity
 
@@ -25,7 +25,7 @@ The checked-in expectations are produced by `tests/generate-fixtures.php`, not b
 - Fields that would invalidate parsed state are private. Read original content through `content()`. Rust constructors and consuming setters prevent accidentally discarding updated configuration.
 - Recoverable page, HTML and header loading failures return `Error` instead of exceptions. `RobotsTxt::read_from` deliberately retains PHP's fail-open policy; `try_read_from` adds explicit error handling.
 - Sources are local paths or HTTP(S) URLs, not PHP stream wrappers. Local text must be UTF-8. HTTP text uses reqwest's decoding. Rustls validates HTTPS certificates. Redirect handling uses the final response's headers rather than PHP's accumulated redirect-header array, follows at most ten redirects and applies a 60-second whole-request timeout.
-- Lines use platform-independent LF/CRLF handling. This avoids PHP's dependence on the host's `PHP_EOL` when parsing files written elsewhere.
+- Lines use platform-independent LF/CRLF/CR handling and strip trailing comments, matching PHP 2.6.1 and later.
 - The unused PHP `WhyDisallows` wrapper and unused static cache are not reproduced. The actual `whyDisallows` method returns a list; Rust returns that list directly inside `Option`.
 
-The PHP package's observable parsing quirks are retained: exact-group replacement, independent allow/disallow fallback, substring directive detection, literal-prefix diagnostic reasons, and the restricted meta-tag syntax. Unsupported robots.txt directives can also produce literal rule entries through PHP's fixed-offset parser. This crate is a compatibility port, not a replacement interpretation of RFC 9309.
+Product-token group selection, repeated-group merging, and normalized diagnostic reasons match PHP 2.6.2. Both Allow and Disallow rules come from the selected group. The PHP package's observable parsing quirks are retained: substring directive detection, literal-prefix diagnostic reasons, and the restricted meta-tag syntax. Unsupported robots.txt directives can also produce literal rule entries through PHP's fixed-offset parser. This crate is a compatibility port, not a replacement interpretation of RFC 9309.

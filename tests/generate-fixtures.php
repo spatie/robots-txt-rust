@@ -1,7 +1,7 @@
 <?php
 
 // Run with PHP 8.1+: php tests/generate-fixtures.php ../robots-txt > tests/fixtures/php.json
-// Reference: spatie/robots-txt df0f6c8cdaa6565d9413db30b4a321a15cbd529e
+// Reference: spatie/robots-txt 91e181b9dafbb8803f00ae4e8bd7bb46f6f1f509
 $source = $argv[1] ?? throw new InvalidArgumentException('Pass the PHP package checkout path.');
 spl_autoload_register(function (string $class) use ($source): void {
     $file = $source.'/src/'.substr($class, strlen('Spatie\\Robots\\')).'.php';
@@ -123,6 +123,6 @@ foreach ($headerSets as $lines) {
 }
 
 echo json_encode([
-    'reference' => 'df0f6c8cdaa6565d9413db30b4a321a15cbd529e',
+    'reference' => '91e181b9dafbb8803f00ae4e8bd7bb46f6f1f509',
     'txt' => $txt, 'meta' => $meta, 'headers' => $headers,
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";

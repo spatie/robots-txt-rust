@@ -2,6 +2,12 @@
 
 All notable changes to `spatie-robots-txt` will be documented in this file.
 
+## 1.0.4 - 2026-12-09
+
+- Select one product-token group for both Allow and Disallow rules, combine repeated groups, and normalize crawl delays and diagnostic agent names.
+- Parse trailing comments, tabs around directive values, and bare CR or mixed line endings.
+- Replace yanked serde 1.0.229 and pin-project-lite 0.2.18 dependencies in the lockfile.
+
 ## 1.0.3 - 2026-12-01
 
 - Match URLs with an empty path against `/`, including URLs with a query string, so root rules cannot be bypassed by omitting the slash.

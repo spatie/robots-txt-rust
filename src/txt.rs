@@ -19,7 +19,7 @@ struct Group {
 
 /// Parse robots.txt rules, user-agent groups and crawl delays.
 ///
-/// Exact user-agent matching and wildcard-group fallback are enabled by default.
+/// Exact product-token matching and wildcard-group fallback are enabled by default.
 /// See the usage guide for group selection and rule precedence details.
 #[derive(Debug, Clone)]
 #[must_use]
@@ -40,8 +40,9 @@ impl RobotsTxt {
         let mut seen_rule = false;
         let mut agent_list = false;
 
-        for line in content.lines().map(str::trim) {
-            if line.is_empty() || line.starts_with('#') {
+        for line in content.split(['\r', '\n']) {
+            let line = line.split('#').next().unwrap_or_default().trim();
+            if line.is_empty() {
                 continue;
             }
             let lower = line.to_ascii_lowercase();
@@ -54,10 +55,8 @@ impl RobotsTxt {
                     delay_agents.clear();
                     agent_list = true;
                 }
-                let agent = lower
-                    .replace("user-agent", "")
-                    .trim_matches([':', ' '])
-                    .to_owned();
+                let value = lower.replace("user-agent", "");
+                let agent = product_token(value.trim_matches([':', ' ', '\t'])).to_owned();
                 let index = groups
                     .iter()
                     .position(|group| group.agent == agent)
@@ -70,8 +69,6 @@ impl RobotsTxt {
                         });
                         groups.len() - 1
                     });
-                groups[index].disallows.clear();
-                groups[index].allows.clear();
                 agents.push(index);
                 delay_agents.push(index);
                 continue;
@@ -95,13 +92,19 @@ impl RobotsTxt {
             // it is observable when a caller asks about a relative path.
             for &index in &agents {
                 if !allow {
-                    let value = line.get(8..).unwrap_or_default().trim_matches([':', ' ']);
+                    let value = line
+                        .get(8..)
+                        .unwrap_or_default()
+                        .trim_matches([':', ' ', '\t']);
                     if !groups[index].disallows.iter().any(|rule| rule == value) {
                         groups[index].disallows.push(value.to_owned());
                     }
                 }
                 if !disallow {
-                    let value = line.get(6..).unwrap_or_default().trim_matches([':', ' ']);
+                    let value = line
+                        .get(6..)
+                        .unwrap_or_default()
+                        .trim_matches([':', ' ', '\t']);
                     if !groups[index].allows.iter().any(|rule| rule == value) {
                         groups[index].allows.push(value.to_owned());
                     }
@@ -113,7 +116,10 @@ impl RobotsTxt {
                 .trim_matches([':', ' '])
                 == "crawl-delay"
             {
-                let delay = line.get(11..).unwrap_or_default().trim_matches([':', ' ']);
+                let delay = line
+                    .get(11..)
+                    .unwrap_or_default()
+                    .trim_matches([':', ' ', '\t']);
                 for &index in &delay_agents {
                     groups[index].delay = Some(delay.to_owned());
                 }
@@ -170,7 +176,7 @@ impl RobotsTxt {
         self
     }
 
-    /// Select exact, case-insensitive user-agent names with global fallback (the default).
+    /// Select exact, case-insensitive product tokens with global fallback (the default).
     pub fn exact_matches_only(mut self) -> Self {
         self.match_exactly = true;
         self
@@ -208,12 +214,14 @@ impl RobotsTxt {
 
     /// Return `None` for an allowed path, otherwise literal-prefix reasons, specific group first.
     ///
-    /// This diagnostic does not expand wildcard patterns or normalize the agent.
+    /// This diagnostic selects the normalized product-token group but does not expand wildcard patterns.
     /// A wildcard-only denial can therefore return `Some(Vec::new())`.
     pub fn why_disallows(&self, path: &str, user_agent: &str) -> Option<Vec<Disallow>> {
         if self.allows_for(path, user_agent) {
             return None;
         }
+        let normalized = user_agent.trim().to_ascii_lowercase();
+        let user_agent = self.group_for(&normalized);
         let mut reasons = Vec::new();
         for agent in [Some(user_agent), (user_agent != "*").then_some("*")]
             .into_iter()
@@ -238,11 +246,12 @@ impl RobotsTxt {
         self.crawl_delay_for("*")
     }
 
-    /// A case-insensitive exact user-agent crawl delay, with optional wildcard fallback.
+    /// A case-insensitive product-token crawl delay, with optional wildcard fallback.
     ///
     /// Partial rule matching does not affect crawl-delay selection.
     pub fn crawl_delay_for(&self, user_agent: &str) -> Option<&str> {
-        let agent = user_agent.trim().to_ascii_lowercase();
+        let normalized = user_agent.trim().to_ascii_lowercase();
+        let agent = product_token(&normalized);
         self.groups
             .iter()
             .filter(|group| self.include_global || group.agent != "*")
@@ -255,17 +264,23 @@ impl RobotsTxt {
             .and_then(|group| group.delay.as_deref())
     }
 
+    fn group_for(&self, agent: &str) -> &str {
+        let token = product_token(agent);
+        self.groups
+            .iter()
+            .find(|group| group.agent == token)
+            .map_or("*", |group| group.agent.as_str())
+    }
+
     fn rules<'a>(&'a self, agent: &'a str, allow: bool) -> impl Iterator<Item = &'a str> + Clone {
         let groups = || {
             self.groups
                 .iter()
                 .filter(|group| self.include_global || group.agent != "*")
-                .filter(move |group| !allow || !group.allows.is_empty())
         };
         let exact = if self.match_exactly {
-            groups()
-                .find(|group| group.agent == agent)
-                .or_else(|| groups().find(|group| group.agent == "*"))
+            let selected = self.group_for(agent);
+            groups().find(|group| group.agent == selected)
         } else {
             None
         };
@@ -283,6 +298,14 @@ impl RobotsTxt {
             rules.iter().map(String::as_str)
         })
     }
+}
+
+fn product_token(agent: &str) -> &str {
+    agent
+        .split(|character: char| character == '/' || character.is_ascii_whitespace())
+        .next()
+        .filter(|token| !token.is_empty())
+        .unwrap_or(agent)
 }
 
 fn request_uri(url: &str) -> Cow<'_, str> {
