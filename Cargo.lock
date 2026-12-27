@@ -1018,7 +1018,7 @@ dependencies = [
 
 [[package]]
 name = "spatie-robots-txt"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "regex",
  "reqwest",
